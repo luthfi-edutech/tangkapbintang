@@ -1,0 +1,518 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Tangkap Bintang</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&family=Nunito:wght@600;700;800&display=swap');
+
+  :root{
+    --sky-deep: #171B3A;
+    --sky-mid: #2B2F63;
+    --sky-glow: #3E4590;
+    --star-gold: #FFC857;
+    --star-glow: #FFE7A8;
+    --coral: #FF6F59;
+    --cream: #F7F3E8;
+    --basket-wood: #8C5E3C;
+    --basket-dark: #6B4527;
+  }
+
+  *{ box-sizing: border-box; }
+
+  html, body{
+    margin:0; padding:0;
+    background: radial-gradient(ellipse at 50% -10%, var(--sky-glow) 0%, var(--sky-deep) 60%);
+    color: var(--cream);
+    font-family: 'Nunito', sans-serif;
+    min-height: 100vh;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    overflow-x:hidden;
+  }
+
+  .stage-wrap{
+    width: 100%;
+    max-width: 620px;
+    padding: 18px 16px 28px;
+  }
+
+  .eyebrow{
+    font-family:'Baloo 2', sans-serif;
+    font-size: 13px;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    color: var(--star-gold);
+    text-align:center;
+    margin: 0 0 4px;
+    opacity: .85;
+  }
+
+  h1{
+    font-family:'Baloo 2', sans-serif;
+    font-weight: 800;
+    font-size: clamp(28px, 6vw, 40px);
+    text-align:center;
+    margin: 0 0 4px;
+    color: var(--cream);
+    text-shadow: 0 3px 0 rgba(0,0,0,.25);
+  }
+
+  .subtitle{
+    text-align:center;
+    font-size: 14px;
+    color: #C9CCF0;
+    margin: 0 0 18px;
+    font-weight: 700;
+  }
+
+  .hud{
+    display:flex;
+    justify-content: space-between;
+    align-items:center;
+    gap: 10px;
+    margin-bottom: 10px;
+  }
+
+  .pill{
+    font-family:'Baloo 2', sans-serif;
+    font-weight: 700;
+    background: rgba(255,255,255,.08);
+    border: 2px solid rgba(255,255,255,.15);
+    border-radius: 999px;
+    padding: 8px 18px;
+    font-size: 15px;
+    display:flex;
+    align-items:center;
+    gap:8px;
+    white-space:nowrap;
+  }
+
+  .pill .value{
+    font-size: 19px;
+    color: var(--star-gold);
+  }
+
+  .pill.time .value{ color: var(--coral); }
+
+  .stage-frame{
+    position:relative;
+    border-radius: 22px;
+    padding: 10px;
+    background: linear-gradient(180deg, #12163A 0%, #0C0F2A 100%);
+    box-shadow: 0 20px 50px -15px rgba(0,0,0,.6), inset 0 0 0 2px rgba(255,255,255,.06);
+  }
+
+  canvas{
+    display:block;
+    width:100%;
+    height:auto;
+    border-radius: 14px;
+    background: linear-gradient(180deg, #23285C 0%, #171B3A 75%, #0D1026 100%);
+    touch-action: none;
+    cursor: pointer;
+  }
+
+  .overlay{
+    position:absolute; inset:10px;
+    border-radius: 14px;
+    background: rgba(10,12,32,.82);
+    display:flex;
+    flex-direction: column;
+    align-items:center;
+    justify-content:center;
+    text-align:center;
+    padding: 20px;
+    gap: 12px;
+  }
+
+  .overlay.hidden{ display:none; }
+
+  .overlay h2{
+    font-family:'Baloo 2', sans-serif;
+    font-size: clamp(22px, 5vw, 30px);
+    margin:0;
+    color: var(--star-gold);
+  }
+
+  .overlay p{
+    margin:0;
+    color: var(--cream);
+    font-weight: 700;
+    font-size: 15px;
+    max-width: 320px;
+    line-height:1.5;
+  }
+
+  .btn{
+    font-family:'Baloo 2', sans-serif;
+    font-weight: 700;
+    font-size: 17px;
+    border: none;
+    border-radius: 14px;
+    padding: 12px 30px;
+    cursor: pointer;
+    background: linear-gradient(180deg, #4CBB6C, #2E9950);
+    color: #fff;
+    box-shadow: 0 5px 0 #1F7038, 0 8px 16px rgba(0,0,0,.3);
+    transition: transform .08s ease;
+  }
+  .btn:active{ transform: translateY(4px); box-shadow: 0 1px 0 #1F7038; }
+
+  .btn.secondary{
+    background: linear-gradient(180deg, var(--coral), #E0503C);
+    box-shadow: 0 5px 0 #B33C2B, 0 8px 16px rgba(0,0,0,.3);
+  }
+  .btn.secondary:active{ box-shadow: 0 1px 0 #B33C2B; }
+
+  .controls{
+    display:flex;
+    justify-content:center;
+    gap: 18px;
+    margin-top: 14px;
+  }
+
+  .arrow-btn{
+    width: 64px; height: 64px;
+    border-radius: 18px;
+    border: none;
+    background: rgba(255,255,255,.09);
+    border: 2px solid rgba(255,255,255,.18);
+    color: var(--cream);
+    font-size: 26px;
+    display:flex; align-items:center; justify-content:center;
+    user-select:none;
+    -webkit-user-select:none;
+    cursor:pointer;
+  }
+  .arrow-btn:active{ background: rgba(255,255,255,.2); }
+
+  .hint{
+    text-align:center;
+    font-size: 12.5px;
+    color: #9EA3D6;
+    margin-top: 12px;
+    font-weight: 700;
+  }
+
+  .concept-box{
+    margin-top: 22px;
+    background: rgba(255,255,255,.05);
+    border: 1px solid rgba(255,255,255,.12);
+    border-radius: 16px;
+    padding: 16px 18px;
+  }
+  .concept-box summary{
+    font-family:'Baloo 2', sans-serif;
+    font-weight: 700;
+    cursor:pointer;
+    color: var(--star-gold);
+    font-size: 14px;
+  }
+  .concept-box ul{
+    margin: 10px 0 0;
+    padding-left: 18px;
+    font-size: 13px;
+    line-height: 1.7;
+    color: #D7D9F5;
+  }
+  .concept-box code{
+    background: rgba(255,255,255,.1);
+    padding: 1px 6px;
+    border-radius: 6px;
+    font-size: 12px;
+  }
+</style>
+</head>
+<body>
+<div class="stage-wrap">
+  <p class="eyebrow">Belajar Logika Pemrograman</p>
+  <h1>⭐ Tangkap Bintang</h1>
+  <p class="subtitle">Gerakkan keranjang, tangkap bintang yang jatuh sebelum waktu habis!</p>
+
+  <div class="hud">
+    <div class="pill score">Skor <span class="value" id="scoreVal">0</span></div>
+    <div class="pill time">Waktu <span class="value" id="timeVal">30</span></div>
+  </div>
+
+  <div class="stage-frame">
+    <canvas id="game" width="480" height="360"></canvas>
+    <div class="overlay" id="overlayStart">
+      <h2>Siap Menangkap?</h2>
+      <p>Tekan tombol panah ⬅️➡️ (atau tombol di bawah) untuk menggerakkan keranjang. Tangkap sebanyak mungkin bintang dalam 30 detik!</p>
+      <button class="btn" id="btnStart">🏁 Mulai (Bendera Hijau)</button>
+    </div>
+    <div class="overlay hidden" id="overlayEnd">
+      <h2>Permainan Selesai</h2>
+      <p id="finalScoreText">Skormu: 0 bintang</p>
+      <button class="btn" id="btnRestart">🔁 Main Lagi</button>
+    </div>
+  </div>
+
+  <div class="controls">
+    <button class="arrow-btn" id="btnLeft">◀</button>
+    <button class="arrow-btn" id="btnRight">▶</button>
+  </div>
+  <p class="hint">Bisa juga pakai keyboard: tombol panah kiri &amp; kanan</p>
+
+  <details class="concept-box">
+    <summary>📘 Logika di balik permainan ini (untuk guru/siswa)</summary>
+    <ul>
+      <li><b>Event</b>: <code>saat bendera hijau diklik</code>, <code>saat tombol panah ditekan</code></li>
+      <li><b>Variabel</b>: <code>Skor</code> dan <code>Waktu</code> menyimpan data yang berubah selama permainan</li>
+      <li><b>Perulangan (loop)</b>: bintang jatuh terus-menerus dengan <code>ubah Y sebesar -5</code> di dalam <code>selamanya</code></li>
+      <li><b>Percabangan (kondisi)</b>: <code>jika menyentuh keranjang</code> → tambah skor; <code>jika Y &lt; -170</code> → posisi diulang tanpa skor</li>
+      <li><b>Bilangan acak</b>: posisi X bintang dipilih acak antara -200 sampai 200 setiap kali muncul</li>
+      <li><b>Hitung mundur</b>: <code>Waktu</code> mulai dari 30, dikurangi 1 setiap detik sampai 0</li>
+    </ul>
+  </details>
+</div>
+
+<script>
+(function(){
+  const canvas = document.getElementById('game');
+  const ctx = canvas.getContext('2d');
+  const W = canvas.width, H = canvas.height;
+
+  // ---- convert Scratch-style coordinates (origin center, y-up) to canvas pixels ----
+  function toPx(x, y){ return { px: W/2 + x, py: H/2 - y }; }
+
+  // ---- state (mirrors the block-logic spec) ----
+  let basketX = 0;          // Scratch X of the basket
+  const basketScratchY = -150;
+  const basketW = 78, basketH = 46;
+
+  let star = { x: 0, y: 180 };
+  const starRadius = 16;
+
+  let score = 0;
+  let timeLeft = 30;
+  let running = false;
+  let timerId = null;
+  let rafId = null;
+  let lastTs = null;
+  let catchFlash = 0; // little bounce animation on catch
+
+  const scoreVal = document.getElementById('scoreVal');
+  const timeVal = document.getElementById('timeVal');
+  const overlayStart = document.getElementById('overlayStart');
+  const overlayEnd = document.getElementById('overlayEnd');
+  const finalScoreText = document.getElementById('finalScoreText');
+
+  function randomBetween(min, max){ return Math.random() * (max - min) + min; }
+
+  function resetStar(){
+    star.x = randomBetween(-200, 200);
+    star.y = 180;
+  }
+
+  // ---- audio: simple synthesized "ding" so no external asset is needed ----
+  let audioCtx = null;
+  function playCatchSound(){
+    try{
+      audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+      const t = audioCtx.currentTime;
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(880, t);
+      osc.frequency.exponentialRampToValueAtTime(1400, t + 0.12);
+      gain.gain.setValueAtTime(0.18, t);
+      gain.gain.exponentialRampToValueAtTime(0.001, t + 0.25);
+      osc.connect(gain).connect(audioCtx.destination);
+      osc.start(t);
+      osc.stop(t + 0.25);
+    }catch(e){ /* audio not available, ignore */ }
+  }
+
+  // ---- controls ----
+  const keys = { left:false, right:false };
+  window.addEventListener('keydown', (e)=>{
+    if(e.key === 'ArrowLeft') keys.left = true;
+    if(e.key === 'ArrowRight') keys.right = true;
+  });
+  window.addEventListener('keyup', (e)=>{
+    if(e.key === 'ArrowLeft') keys.left = false;
+    if(e.key === 'ArrowRight') keys.right = false;
+  });
+
+  function bindHold(el, onDown, onUp){
+    el.addEventListener('mousedown', onDown);
+    el.addEventListener('touchstart', (e)=>{ e.preventDefault(); onDown(); }, {passive:false});
+    ['mouseup','mouseleave','touchend','touchcancel'].forEach(ev=> el.addEventListener(ev, onUp));
+  }
+  bindHold(document.getElementById('btnLeft'),  ()=>keys.left=true,  ()=>keys.left=false);
+  bindHold(document.getElementById('btnRight'), ()=>keys.right=true, ()=>keys.right=false);
+
+  const STAGE_MIN_X = -220, STAGE_MAX_X = 220;
+
+  // ---- drawing ----
+  function drawBackground(){
+    ctx.clearRect(0,0,W,H);
+    // a few twinkling background stars for atmosphere
+    ctx.save();
+    ctx.fillStyle = 'rgba(255,255,255,0.5)';
+    bgStars.forEach(s=>{
+      ctx.globalAlpha = s.a;
+      ctx.beginPath();
+      ctx.arc(s.x, s.y, s.r, 0, Math.PI*2);
+      ctx.fill();
+    });
+    ctx.restore();
+  }
+
+  const bgStars = Array.from({length: 40}, ()=>({
+    x: Math.random()*W, y: Math.random()*H*0.7, r: Math.random()*1.6+0.4, a: Math.random()*0.6+0.2
+  }));
+
+  function drawBasket(){
+    const {px, py} = toPx(basketX, basketScratchY);
+    const bounce = catchFlash > 0 ? -6 * Math.sin(catchFlash * Math.PI) : 0;
+    ctx.save();
+    ctx.translate(px, py + bounce);
+    // basket body (trapezoid)
+    ctx.beginPath();
+    ctx.moveTo(-basketW/2, -basketH/2);
+    ctx.lineTo(basketW/2, -basketH/2);
+    ctx.lineTo(basketW/2 - 8, basketH/2);
+    ctx.lineTo(-basketW/2 + 8, basketH/2);
+    ctx.closePath();
+    ctx.fillStyle = '#8C5E3C';
+    ctx.fill();
+    ctx.strokeStyle = '#6B4527';
+    ctx.lineWidth = 3;
+    ctx.stroke();
+    // weave lines
+    ctx.strokeStyle = 'rgba(0,0,0,0.25)';
+    ctx.lineWidth = 1.5;
+    for(let i=-1;i<=1;i++){
+      ctx.beginPath();
+      ctx.moveTo(i*basketW/4, -basketH/2+4);
+      ctx.lineTo(i*basketW/5, basketH/2-4);
+      ctx.stroke();
+    }
+    // rim
+    ctx.beginPath();
+    ctx.ellipse(0, -basketH/2, basketW/2, 7, 0, 0, Math.PI*2);
+    ctx.fillStyle = '#A9764C';
+    ctx.fill();
+    ctx.strokeStyle = '#6B4527';
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  function drawStarShape(cx, cy, r, glow){
+    ctx.save();
+    if(glow){
+      ctx.shadowColor = '#FFE7A8';
+      ctx.shadowBlur = 18;
+    }
+    ctx.beginPath();
+    for(let i=0;i<5;i++){
+      const angle = (Math.PI*2*i)/5 - Math.PI/2;
+      const angle2 = angle + Math.PI/5;
+      ctx.lineTo(cx + Math.cos(angle)*r, cy + Math.sin(angle)*r);
+      ctx.lineTo(cx + Math.cos(angle2)*r*0.45, cy + Math.sin(angle2)*r*0.45);
+    }
+    ctx.closePath();
+    ctx.fillStyle = '#FFC857';
+    ctx.fill();
+    ctx.strokeStyle = '#E0A93D';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  function drawStar(){
+    const {px, py} = toPx(star.x, star.y);
+    drawStarShape(px, py, starRadius, true);
+  }
+
+  function render(){
+    drawBackground();
+    drawStar();
+    drawBasket();
+    if(catchFlash > 0) catchFlash -= 0.06;
+  }
+
+  // ---- game loop: mirrors "forever { change y by -5 ... }" but normalized to elapsed time ----
+  function frame(ts){
+    if(!running) return;
+    if(lastTs === null) lastTs = ts;
+    const dt = (ts - lastTs) / 1000; // seconds
+    lastTs = ts;
+    const steps = dt * 30; // Scratch's default ~30 loop-steps/sec
+
+    // 1. Kontrol pemain
+    if(keys.right) basketX += 10 * steps;
+    if(keys.left)  basketX -= 10 * steps;
+    basketX = Math.max(STAGE_MIN_X, Math.min(STAGE_MAX_X, basketX));
+
+    // 2. Mekanisme bintang: jatuh
+    star.y -= 5 * steps;
+
+    // jika menyentuh keranjang
+    const dx = Math.abs(star.x - basketX);
+    const dy = Math.abs(star.y - basketScratchY);
+    if(dy < basketH/2 + 6 && dx < basketW/2 + 4){
+      score += 1;
+      scoreVal.textContent = score;
+      playCatchSound();
+      catchFlash = 1;
+      resetStar();
+    } else if(star.y < -170){
+      // menyentuh batas bawah tanpa skor
+      resetStar();
+    }
+
+    render();
+    rafId = requestAnimationFrame(frame);
+  }
+
+  // ---- 3. Manajemen waktu ----
+  function startTimer(){
+    timeVal.textContent = timeLeft;
+    timerId = setInterval(()=>{
+      timeLeft -= 1;
+      timeVal.textContent = timeLeft;
+      if(timeLeft <= 0){
+        endGame();
+      }
+    }, 1000);
+  }
+
+  function endGame(){
+    running = false;
+    clearInterval(timerId);
+    cancelAnimationFrame(rafId);
+    finalScoreText.textContent = 'Skormu: ' + score + ' bintang ⭐';
+    overlayEnd.classList.remove('hidden');
+  }
+
+  function startGame(){
+    score = 0;
+    timeLeft = 30;
+    basketX = 0;
+    scoreVal.textContent = 0;
+    timeVal.textContent = 30;
+    resetStar();
+    overlayStart.classList.add('hidden');
+    overlayEnd.classList.add('hidden');
+    running = true;
+    lastTs = null;
+    startTimer();
+    rafId = requestAnimationFrame(frame);
+  }
+
+  document.getElementById('btnStart').addEventListener('click', startGame);
+  document.getElementById('btnRestart').addEventListener('click', startGame);
+
+  // initial static preview render
+  resetStar();
+  render();
+})();
+</script>
+</body>
+</html>
